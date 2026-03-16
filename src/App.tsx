@@ -1,121 +1,135 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import React, { useState, useRef, useEffect } from 'react';
+import { Play, Square, Loader2, Sparkles, FileAudio, ImageIcon, UploadCloud, X } from 'lucide-react';
+import './index.css';
+import { useStoryteller } from './lib/useStoryteller';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [prompt, setPrompt] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  
+  const { nodes: storyNodes, isGenerating, generateStory } = useStoryteller();
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [storyNodes]);
+
+  const handleFile = (file: File) => {
+    if (!file.type.startsWith('image/')) {
+       alert("Please upload a valid image file.");
+       return;
+    }
+    setImageFile(file);
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+  };
+
+  const handleGenerate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!imageFile || isGenerating) return;
+
+    await generateStory(prompt, imageFile);
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="app-container">
+      <header className="story-header">
+        <div className="header-brand">
+          <Sparkles className="brand-icon" />
+          <h1>The AI Mythographer</h1>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+        <p>An interactive, interleaved multimodal storytelling experience.</p>
+      </header>
 
-      <div className="ticks"></div>
+      <main className="story-timeline">
+        {storyNodes.length === 0 && !isGenerating && (
+          <div className="empty-state">
+             <ImageIcon size={48} className="empty-icon" />
+             <h2>Upload the Initial Spark</h2>
+             <p>Drop a photo, a drawing, or any graphic below. The Mythographer will analyze it and weave a continuous, generative tale.</p>
+             
+             {!imageFile ? (
+               <div 
+                  className={`drop-zone ${isDragging ? 'dragging' : ''}`}
+                  onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={(e) => {
+                     e.preventDefault();
+                     setIsDragging(false);
+                     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                        handleFile(e.dataTransfer.files[0]);
+                     }
+                  }}
+               >
+                  <UploadCloud size={32} className="upload-icon" />
+                  <p>Drag & drop an image here</p>
+                  <span>or click to browse</span>
+                  <input 
+                     type="file" 
+                     className="file-input-hidden" 
+                     accept="image/*"
+                     onChange={(e) => e.target.files && handleFile(e.target.files[0])}
+                  />
+               </div>
+             ) : (
+               <div className="preview-zone">
+                  <div className="preview-image-wrapper">
+                     <img src={previewUrl!} alt="Preview" className="preview-image" />
+                     <button onClick={() => { setImageFile(null); setPreviewUrl(null); }} className="remove-image-btn">
+                        <X size={16} />
+                     </button>
+                  </div>
+               </div>
+             )}
+          </div>
+        )}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        {storyNodes.map((node, i) => (
+          <div key={i} className={`story-node node-type-${node.type}`}>
+            {node.type === 'text' && (
+              <p className="story-text">{node.content}</p>
+            )}
+            {node.type === 'image' && (
+              <figure className="story-image-wrapper">
+                 <img src={node.url} alt={node.caption} className="story-image" />
+                 {node.caption && <figcaption>{node.caption}</figcaption>}
+              </figure>
+            )}
+            {node.type === 'audio' && (
+              <div className="story-audio-wrapper">
+                 <FileAudio size={24} className="audio-icon" />
+                 <audio controls src={node.url} className="story-audio" />
+              </div>
+            )}
+          </div>
+        ))}
+        
+        {isGenerating && (
+          <div className="generating-indicator">
+            <Loader2 className="spinner" size={24} />
+            <span>Mythographer is weaving...</span>
+          </div>
+        )}
+        <div ref={bottomRef} />
+      </main>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <div className="input-drawer">
+        <form className="prompt-form" onSubmit={handleGenerate}>
+          <input
+            type="text"
+            className="prompt-input"
+            disabled={isGenerating || !imageFile}
+            placeholder={imageFile ? "Optional: Add context or direction (e.g., 'Make it a sci-fi thriller')" : "Upload an image first to begin..."}
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+          />
+          <button type="submit" className="generate-btn" disabled={isGenerating || !imageFile}>
+            {isGenerating ? <Square size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
 }
-
-export default App
